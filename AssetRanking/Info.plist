@@ -17,9 +17,11 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.1</string>
+	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
-	<string>3</string>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-4376736198197573~9160447059</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
@@ -47,7 +49,10 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchScreen</key>
-	<dict/>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>armv7</string>
@@ -64,21 +69,6 @@
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-4376736198197573~9160447059</string>
-	<key>UIAppFonts</key>
-	<array>
-		<string>MaruBuri-Light.ttf</string>
-		<string>MaruBuri-Regular.ttf</string>
-		<string>MaruBuri-Bold.ttf</string>
-		<string>MaruBuri-SemiBold.ttf</string>
-		<string>MaruBuri-ExtraLight.ttf</string>
-		<string>MaruBuri-Light.otf</string>
-		<string>MaruBuri-Regular.otf</string>
-		<string>MaruBuri-Bold.otf</string>
-		<string>MaruBuri-SemiBold.otf</string>
-		<string>MaruBuri-ExtraLight.otf</string>
 	</array>
 </dict>
 </plist>

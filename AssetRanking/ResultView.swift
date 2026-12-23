@@ -1,243 +1,76 @@
 import SwiftUI
 
 struct ResultView: View {
-    let result: AssetRankingResult
-    let onBack: () -> Void
-    
-    @State private var showingDetails = false
-    @State private var animationOffset: CGFloat = 50
-    @State private var animationOpacity: Double = 0
-    
-    // 숫자를 쉼표로 포맷팅 (순위용)
-    private func formatNumber(_ number: Int) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.groupingSeparator = ","
-        return formatter.string(from: NSNumber(value: number)) ?? "\(number)"
-    }
-    
+    let result: RankingResult
+
     var body: some View {
-        ZStack(alignment: .top) {
-            // 배경 그라데이션
-            AppTheme.backgroundGradient
-                .ignoresSafeArea()
-            
-            VStack(spacing: 0) {
-                // 고정 헤더
-                HStack {
-                    BackButton(action: {
-                        print("🔙 뒤로가기 버튼 클릭됨")
-                        onBack()
-                    })
-                    Spacer()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("우리 집 순자산 \(result.netWorth.wonText)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text(result.percentText)
+                        .font(.largeTitle.bold().monospacedDigit())
+                    Text("전국 100가구를 줄 세우면 \(result.place)번째예요")
+                        .font(.body)
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                
-                ScrollView {
-                    VStack(spacing: 24) {
-                        // 결과 타이틀
-                        VStack(spacing: 8) {
-                            Text("자산 순위 결과")
-                                .font(AppTheme.getFont(size: 28, weight: .bold))
-                                .foregroundColor(.primary)
-                            
-                            Text("당신의 순자산 순위는")
-                                .font(AppTheme.getFont(size: 16, weight: .light))
-                                .foregroundColor(.secondary)
-                        }
-                    
-                    // 메인 결과 카드
-                    CardView(cornerRadius: 20, shadowRadius: 12) {
-                        VStack(spacing: 24) {
-                            // 자산 금액
-                            VStack(spacing: 8) {
-                                Text("순자산액")
-                                    .font(AppTheme.getFont(size: 16, weight: .light))
-                                    .foregroundColor(.secondary)
-                                
-                                Text("₩\(result.netWorth.formattedKorean)")
-                                    .font(AppTheme.getFont(size: 32, weight: .bold))
-                                    .foregroundColor(RankColorHelper.colorForRank(result.percentile))
-                            }
-                            
-                            // 순위 정보
-                            VStack(spacing: 12) {
-                                HStack {
-                                    Text("전체 순위")
-                                        .font(AppTheme.getFont(size: 14, weight: .light))
-                                        .foregroundColor(.secondary)
-                                    Spacer()
-                                    Text("\(formatNumber(result.rank))위")
-                                        .font(AppTheme.getFont(size: 16, weight: .semibold))
-                                        .foregroundColor(.primary)
-                                }
-                                
-                                HStack {
-                                    Text(result.percentile <= 50 ? "상위 비율" : "하위 비율")
-                                        .font(AppTheme.getFont(size: 14, weight: .light))
-                                        .foregroundColor(.secondary)
-                                    Spacer()
-                                    Text(result.percentile <= 50 ? 
-                                         "\(String(format: "%.2f", result.percentile))%" : 
-                                         "\(String(format: "%.2f", 100 - result.percentile))%")
-                                        .font(AppTheme.getFont(size: 16, weight: .semibold))
-                                        .foregroundColor(.primary)
-                                }
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 12)
-                            .background(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color(.systemGray6))
-                            )
-                        }
+                .padding(.bottom, 8)
+                .accessibilityElement(children: .combine)
+
+                ApartmentView(result: result)
+
+                VStack(alignment: .leading, spacing: 0) {
+                    if let next = result.toNextFloor {
+                        fact("\(result.floor + 1)층까지", "\(next.wonText) 더")
+                        Divider().padding(.vertical, 16)
                     }
-                    .padding(.horizontal, 20)
-                    .offset(y: animationOffset)
-                    .opacity(animationOpacity)
-                    
-                    // 자산 순위 시각화
-                    AssetRankingVisualization(
-                        percentile: result.percentile,
-                        netWorth: result.netWorth
-                    )
-                    .padding(.horizontal, 20)
-                    .offset(y: animationOffset + 10)
-                    .opacity(animationOpacity * 0.9)
-                    
-                    // 상세 통계 카드들
-                    LazyVGrid(columns: [
-                        GridItem(.flexible()),
-                        GridItem(.flexible())
-                    ], spacing: 16) {
-                        ResultCard(
-                            title: "평균 순자산",
-                            value: "₩\(result.averageNetWorth.formattedKorean)",
-                            subtitle: "전국 평균",
-                            color: .blue
-                        )
-                        
-                        ResultCard(
-                            title: "중간값 순자산",
-                            value: "₩\(result.medianNetWorth.formattedKorean)",
-                            subtitle: "전국 중간값",
-                            color: .green
-                        )
-                    }
-                    .padding(.horizontal, 20)
-                    .offset(y: animationOffset + 20)
-                    .opacity(animationOpacity * 0.8)
-                    
-                    // 비교 정보
-                    CardView(cornerRadius: 16, shadowRadius: 8) {
-                        VStack(alignment: .leading, spacing: 16) {
-                            Text("분석 결과")
-                                .font(AppTheme.getFont(size: 18, weight: .semibold))
-                                .foregroundColor(.primary)
-                            
-                            VStack(alignment: .leading, spacing: 12) {
-                                Text(result.medianComparison)
-                                    .font(AppTheme.getFont(size: 16, weight: .light))
-                                    .foregroundColor(.primary)
-                                
-                                Text(result.averageComparison)
-                                    .font(AppTheme.getFont(size: 16, weight: .light))
-                                    .foregroundColor(.primary)
-                                
-                                if let nextFloor = result.nextFloorRequirement {
-                                    Divider()
-                                        .padding(.vertical, 4)
-                                    
-                                    Text(nextFloor)
-                                        .font(AppTheme.getFont(size: 16, weight: .light))
-                                        .foregroundColor(.blue)
-                                }
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                    .offset(y: animationOffset + 40)
-                    .opacity(animationOpacity * 0.6)
-                    
-                    // 면책 조항
-                    VStack(spacing: 8) {
-                        Text("※ 면책 조항")
-                            .font(AppTheme.getFont(size: 10, weight: .semibold))
-                            .foregroundColor(.secondary)
-                            .padding(.top, 40)
-                        
-                        Text("본 데이터는 2025년 3월 기준 통계청 가계금융복지조사 공식 발표 자료를 기반으로 통계적으로 추정한 참고 자료이며, 개인의 실제 순위와 다를 수 있습니다. 정확한 자산 순위는 전문 금융기관을 통해 확인하시기 바랍니다.")
-                            .font(AppTheme.getFont(size: 9, weight: .light))
-                            .foregroundColor(.secondary)
-                            .opacity(0.6)
-                            .multilineTextAlignment(.center)
-                            .lineSpacing(2)
-                    }
-                    .padding(.horizontal, 30)
-                    .padding(.bottom, 20)
-                    
-                    Spacer(minLength: 100)
+                    fact("한가운데 집", NetWorthDistribution.median.wonText,
+                         note: result.comparison(name: "한가운데 집", amount: NetWorthDistribution.median))
+                    Divider().padding(.vertical, 16)
+                    fact("전국 평균", NetWorthDistribution.mean.wonText,
+                         note: result.comparison(name: "평균", amount: NetWorthDistribution.mean))
                 }
+                .cardStyle()
+
+                VStack(alignment: .leading, spacing: 8) {
+                    if result.isEstimate {
+                        Text("상위 10% 안쪽은 공식 경계 금액이 없어서, 상위 10%가 가진 순자산 비율(47.0%)로 추정했어요.")
+                    }
+                    Text("\(NetWorthDistribution.surveyName)(\(NetWorthDistribution.referenceDate) 기준) 표를 바탕으로 계산한 참고용 값이에요. 사람이 아니라 가구를 기준으로 해요.")
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
-            }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 32)
         }
-        .navigationTitle("")
+        .background(AppTheme.page)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarHidden(true)
-        .onAppear {
-            startAnimation()
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                // 금액은 넣지 않는다
+                ShareLink(item: "우리 집 순자산은 전국 아파트 \(result.floor)층, \(result.percentText)예요. 자산랭킹에서 확인했어요.\nhttps://apps.apple.com/kr/app/id6753293455") {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .accessibilityLabel("결과 공유")
+            }
         }
     }
-    
-    private func startAnimation() {
-        withAnimation(.spring(response: 0.8, dampingFraction: 0.7)) {
-            animationOffset = 0
-            animationOpacity = 1
+
+    private func fact(_ title: String, _ value: String, note: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).foregroundStyle(.secondary)
+                Spacer(minLength: 12)
+                Text(value).fontWeight(.semibold).monospacedDigit().multilineTextAlignment(.trailing)
+            }
+            if let note { Text(note).font(.subheadline).foregroundStyle(.secondary) }
         }
-    }
-    
-    private func shareResult() {
-        let shareText = """
-        💰 자산랭킹 결과
-        
-        순자산액: ₩\(result.netWorth.formattedKorean)
-        전국 순위: \(result.rank.formattedKorean)위
-        상위 비율: \(String(format: "%.1f", result.percentile))%
-        자산 그룹: \(result.category.rawValue)
-        
-        \(result.description)
-        
-        #자산랭킹 #AssetRank
-        """
-        
-        let activityViewController = UIActivityViewController(
-            activityItems: [shareText],
-            applicationActivities: nil
-        )
-        
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let window = windowScene.windows.first {
-            window.rootViewController?.present(activityViewController, animated: true)
-        }
+        .accessibilityElement(children: .combine)
     }
 }
 
-#Preview {
-    ResultView(
-        result: AssetRankingResult(
-            netWorth: 150000000,
-            percentile: 15.5,
-            rank: 8000000,
-            totalPopulation: 52000000,
-            averageNetWorth: 65000000,
-            medianNetWorth: 45000000,
-            category: .top25,
-            description: "전국 상위 25%의 자산을 보유하고 있습니다",
-            medianComparison: "전국 중간값 대비 3.3배 높습니다",
-            averageComparison: "전국 평균값 대비 2.3배 높습니다",
-            nextFloorRequirement: "다음 층(6층)으로 올라가려면 1억5천만원의 자산 추가가 필요합니다"
-        ),
-        onBack: {}
-    )
-}
+#Preview { NavigationStack { ResultView(result: RankingResult(netWorth: 1_000_000_000)) } }

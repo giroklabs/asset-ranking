@@ -1,296 +1,140 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @State private var showingTerms = false
-    @State private var showingDataSource = false
-    @State private var showingThresholds = false
-    @Environment(\.dismiss) var dismiss
-    
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var showingMailHelp = false
+
+    private let otherApps: [(name: String, about: String, id: String)] = [
+        ("투자일기", "매매 이유와 결과를 적는 일기", "6749032183"),
+        ("배당노트", "배당금 계산과 배당 일정", "6756231876"),
+        ("증여공간", "증여 한도와 증여세 계산", "6751738408"),
+    ]
+
     var body: some View {
         NavigationStack {
-            ZStack(alignment: .top) {
-                Color(white: 0.95)
-                    .ignoresSafeArea()
-                
-                ScrollView {
-                    VStack(spacing: 24) {
-                        Spacer().frame(height: 10)
-                        
-                        // 정보 및 정책 섹션
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("정보 및 정책")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                                .padding(.leading, 20)
-                            
-                            VStack(spacing: 0) {
-                                MenuRow(
-                                    icon: "server.rack",
-                                    title: "데이터 출처",
-                                    iconColor: .orange
-                                ) {
-                                    showingDataSource = true
-                                }
-                                
-                                MenuRow(
-                                    icon: "building.columns.fill",
-                                    title: "자산 층별 기준 안내",
-                                    iconColor: .purple
-                                ) {
-                                    showingThresholds = true
-                                }
-                                
-                                MenuRow(
-                                    icon: "doc.text.fill",
-                                    title: "서비스 이용약관",
-                                    iconColor: .blue
-                                ) {
-                                    showingTerms = true
-                                }
-                                
-                                MenuRow(
-                                    icon: "hand.raised.fill",
-                                    title: "개인정보 처리방침",
-                                    iconColor: .green
-                                ) {
-                                    if let url = URL(string: "https://giroklabs.github.io/privacy.html") {
-                                        UIApplication.shared.open(url)
-                                    }
-                                }
-                                
-                                HStack {
-                                    Image(systemName: "info.circle.fill")
-                                        .foregroundColor(.gray)
-                                        .frame(width: 24, height: 24)
-                                    
-                                    Text("앱 버전")
-                                        .font(.system(size: 16))
-                                        .foregroundColor(.primary)
-                                    
-                                    Spacer()
-                                    
-                                    Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0")
-                                        .font(.system(size: 16))
-                                        .foregroundColor(.secondary)
-                                }
-                                .padding(.horizontal, 20)
-                                .padding(.vertical, 16)
-                                
-                                HStack {
-                                    Image(systemName: "building.2.fill")
-                                        .foregroundColor(.gray)
-                                        .frame(width: 24, height: 24)
-                                    
-                                    Text("제작사")
-                                        .font(.system(size: 16))
-                                        .foregroundColor(.primary)
-                                    
-                                    Spacer()
-                                    
-                                    Text("GIROK Labs.")
-                                        .font(.system(size: 16))
-                                        .foregroundColor(.secondary)
-                                }
-                                .padding(.horizontal, 20)
-                                .padding(.vertical, 16)
+            List {
+                Section("계산 방법") {
+                    NavigationLink("층마다 필요한 금액") { FloorTableView() }
+                    NavigationLink("자료 출처") { DataSourceView() }
+                }
+                Section {
+                    Button("불편한 점 알려 주기") { openFeedbackMail() }
+                }
+                Section("기록랩스의 다른 앱") {
+                    ForEach(otherApps, id: \.id) { app in
+                        Link(destination: URL(string: "https://apps.apple.com/kr/app/id\(app.id)?ct=assetranking")!) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(app.name).foregroundStyle(Color.primary)
+                                Text(app.about).font(.footnote).foregroundStyle(Color.secondary)
                             }
-                            .background(Color(.systemBackground))
-                            .cornerRadius(12)
-                            .padding(.horizontal, 20)
                         }
-                        
-                        Spacer().frame(height: 40)
                     }
+                }
+                Section {
+                    NavigationLink("이용약관") { TermsView() }
+                    Link("개인정보 처리방침", destination: URL(string: "https://giroklabs.github.io/privacy.html")!)
+                    LabeledContent("버전", value: Bundle.main.shortVersion)
+                    LabeledContent("만든 곳", value: "기록랩스")
                 }
             }
             .navigationTitle("설정")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("닫기") {
-                        dismiss()
-                    }
-                }
+                ToolbarItem(placement: .topBarTrailing) { Button("닫기") { dismiss() } }
             }
-            .sheet(isPresented: $showingTerms) {
-                TermsOfServiceView()
-            }
-            .sheet(isPresented: $showingDataSource) {
-                DataSourceView()
-            }
-            .sheet(isPresented: $showingThresholds) {
-                AssetThresholdsDefinitionView()
+            .alert("메일 앱을 열 수 없어요", isPresented: $showingMailHelp) {
+                Button("주소 복사") { UIPasteboard.general.string = "giroklabs@gmail.com" }
+                Button("닫기", role: .cancel) {}
+            } message: {
+                Text("giroklabs@gmail.com으로 보내 주세요.")
             }
         }
+        .tint(AppTheme.accent)
     }
-    
-    // MARK: - Menu Row Component
-    private struct MenuRow: View {
-        let icon: String
-        let title: String
-        let iconColor: Color
-        var titleColor: Color = .primary
-        let action: () -> Void
-        
-        var body: some View {
-            Button(action: action) {
-                HStack {
-                    Image(systemName: icon)
-                        .foregroundColor(iconColor)
-                        .frame(width: 24, height: 24)
-                    
-                    Text(title)
-                        .font(.system(size: 16))
-                        .foregroundColor(titleColor)
-                    
-                    Spacer()
-                    
-                    Image(systemName: "chevron.right")
-                        .foregroundColor(.secondary)
-                        .font(.system(size: 14, weight: .medium))
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 16)
-            }
-            .buttonStyle(PlainButtonStyle())
-        }
+
+    private func openFeedbackMail() {
+        var parts = URLComponents()
+        parts.scheme = "mailto"
+        parts.path = "giroklabs@gmail.com"
+        let device = "\(UIDevice.current.model), iOS \(UIDevice.current.systemVersion)"
+        parts.queryItems = [
+            URLQueryItem(name: "subject", value: "[자산랭킹] 불편한 점"),
+            URLQueryItem(name: "body", value: "\n\n\n버전 \(Bundle.main.shortVersion)(\(Bundle.main.buildNumber)), \(device)"),
+        ]
+        guard let url = parts.url else { return }
+        openURL(url) { accepted in if !accepted { showingMailHelp = true } }
     }
 }
 
-// MARK: - Terms of Service View
-struct TermsOfServiceView: View {
-    @Environment(\.dismiss) var dismiss
-    
-    let termsText = """
-    제1조 (목적)
-    본 약관은 "자산랭킹"(이하 "서비스")이 제공하는 자산 통계 및 순위 계산 서비스의 이용조건 및 절차, 이용자와 서비스 제공자의 권리, 의무 및 책임사항을 규정함을 목적으로 합니다.
-    
-    제2조 (서비스의 내용)
-    1. 본 서비스는 통계청에서 제공하는 가계금융복지조사 공식 데이터를 기반으로 사용자가 입력한 순자산액의 전국 백분위 순위를 계산하여 보여줍니다.
-    2. 본 서비스는 단순 참고용 시뮬레이션 정보를 제공하며, 어떠한 공식 금융 진단이나 자문 역할도 수행하지 않습니다.
-    
-    제3조 (면책조항)
-    1. 본 서비스에서 계산되어 표시되는 자산 순위는 2025년 3월 기준의 통계자료에 기반한 추정치로, 실제 가계 상황 및 금융기관의 평가 지표와 상이할 수 있습니다.
-    2. 서비스 제공자는 본 서비스의 정보를 신뢰하여 행한 자산 관리, 금융 거래 등 어떠한 결정에 대해서도 법적 책임을 지지 않습니다.
-    3. 서비스 통신 장애, 시스템 오류 등 서비스 일시 중단으로 발생한 어떠한 간접적 손해에 대해서도 책임을 지지 않습니다.
-    
-    제4조 (이용자의 의무)
-    1. 이용자는 건전한 목적으로 본 서비스를 이용해야 하며, 허위 정보를 다량 입력하여 시스템에 부하를 주거나 조작하려는 시도를 해서는 안 됩니다.
-    
-    부칙
-    본 약관은 앱 배포일부터 시행됩니다.
-    """
-    
+struct FloorTableView: View {
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                Text(termsText)
-                    .font(.system(size: 14))
-                    .lineSpacing(6)
-                    .foregroundColor(.primary)
-                    .padding()
-            }
-            .navigationTitle("서비스 이용약관")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("닫기") {
-                        dismiss()
+        List {
+            Section {
+                ForEach((1...10).reversed(), id: \.self) { floor in
+                    LabeledContent {
+                        Text(RankingResult.floorFrom(floor)).monospacedDigit()
+                    } label: {
+                        Text("\(floor)층")
+                        Text("상위 \(100 - floor * 10)~\(110 - floor * 10)%")
                     }
                 }
+            } footer: {
+                Text("전국 가구를 순자산 순서로 줄 세워 10%씩 나눈 층이에요. 상위 1%는 약 \(NetWorthDistribution.topOnePercentAmount / 100_000_000)억 원부터로 추정해요.")
             }
         }
+        .navigationTitle("층마다 필요한 금액")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-// MARK: - Data Source View
 struct DataSourceView: View {
-    @Environment(\.dismiss) var dismiss
-    
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("본 서비스는 대한민국 통계청(kostat.go.kr)에서 공식 발표하는 '2025년 가계금융복지조사(2025년 3월 15일 기준)' 마이크로데이터 및 보도자료 통계 정보를 바탕으로 설계되었습니다.")
-                        .lineSpacing(6)
-                    
-                    Text("• 통계 기초자료: 통계청 가계금융복지조사 결과\n• 조사 대상 시점: 2025년 3월 15일\n• 데이터 업데이트: 연 1회 공식 통계 발표 후 갱신")
-                        .font(.system(size: 14))
-                        .foregroundColor(.secondary)
-                        .lineSpacing(4)
-                }
-                .font(.system(size: 16))
-                .foregroundColor(.primary)
-                .padding()
-            }
-            .navigationTitle("데이터 출처")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("닫기") { dismiss() }
-                }
+        List {
+            Section {
+                LabeledContent("조사", value: NetWorthDistribution.surveyName)
+                LabeledContent("기준 시점", value: NetWorthDistribution.referenceDate)
+                LabeledContent("발표", value: "2026년 12월")
+                Link("공식 보도자료 보기", destination: URL(string: "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156792146")!)
+            } footer: {
+                Text("국가데이터처·한국은행·금융감독원이 전국 약 2만 가구를 조사해 해마다 발표해요.\n\n1층부터 9층까지는 발표된 경계 금액을 그대로 쓰고, 그 사이는 고르게 나눠 계산해요. 10층 안의 순위는 상위 10%가 가진 순자산 비율(47.0%)로 추정해요.\n\n이 앱은 정부 기관이 만든 앱이 아니에요.")
             }
         }
+        .navigationTitle("자료 출처")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-// MARK: - Asset Thresholds Definition View
-struct AssetThresholdsDefinitionView: View {
-    @Environment(\.dismiss) var dismiss
-    
+struct TermsView: View {
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text("2025년 통계청 가계금융복지조사 데이터를 기반으로 한 자산 층별 기준 정의입니다.")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                        .padding(.bottom, 8)
-                    
-                    floorRow(title: "팬트하우스", icon: "crown.fill", color: .yellow, desc: "순자산 50억원 이상 (상위 0.001% 내외의 초고자산가)")
-                    floorRow(title: "8층", icon: "building.fill", color: .red, desc: "순자산 20억원 이상 (대한민국 상위 1% 자산가)")
-                    floorRow(title: "7층", icon: "building.fill", color: .orange, desc: "순자산 12억원 이상 (상위 5% 경계선)")
-                    floorRow(title: "6층", icon: "building.fill", color: .brown, desc: "순자산 9억원 이상 (상위 10% 경계선)")
-                    floorRow(title: "5층", icon: "building.fill", color: .green, desc: "순자산 4.5억원 이상 (상위 25% 경계선)")
-                    floorRow(title: "4층", icon: "building.fill", color: .blue, desc: "순자산 2.4억원 이상 (상위 50%, 대한민국 평균적 중간값)")
-                    floorRow(title: "3층", icon: "building.fill", color: .cyan, desc: "순자산 1.2억원 이상 (상위 75% 경계선)")
-                    floorRow(title: "2층", icon: "building.fill", color: .purple, desc: "순자산 5천만원 이상 (상위 90% 경계선)")
-                    floorRow(title: "1층", icon: "house.fill", color: .gray, desc: "순자산 5천만원 미만 (상위 90% 이하 영역)")
-                }
-                .padding()
-            }
-            .navigationTitle("자산 층별 기준 안내")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("닫기") { dismiss() }
-                }
-            }
-        }
-    }
-    
-    private func floorRow(title: String, icon: String, color: Color, desc: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Image(systemName: icon)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(color)
-                    .frame(width: 24, alignment: .leading)
-                Text(title)
-                    .font(.headline)
-                    .foregroundColor(color)
-            }
-            Text(desc)
-                .font(.system(size: 15))
-                .foregroundColor(.primary)
+        ScrollView {
+            Text(termsText)
+                .font(.subheadline)
                 .lineSpacing(4)
-            Divider().padding(.top, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
         }
+        .navigationTitle("이용약관")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-struct SettingsView_Previews: PreviewProvider {
-    static var previews: some View {
-        SettingsView()
-    }
-}
+private let termsText = """
+제1조 (목적)
+본 약관은 "자산랭킹"(이하 "서비스")이 제공하는 자산 통계 및 순위 계산 서비스의 이용조건 및 절차, 이용자와 서비스 제공자의 권리, 의무 및 책임사항을 규정함을 목적으로 합니다.
+
+제2조 (서비스의 내용)
+1. 본 서비스는 국가데이터처·한국은행·금융감독원이 발표하는 가계금융복지조사를 바탕으로, 사용자가 입력한 순자산액의 전국 가구 기준 순위를 계산하여 보여줍니다.
+2. 본 서비스는 단순 참고용 시뮬레이션 정보를 제공하며, 어떠한 공식 금융 진단이나 자문 역할도 수행하지 않습니다.
+
+제3조 (면책조항)
+1. 본 서비스에서 계산되어 표시되는 자산 순위는 2026년 3월 말 기준 통계자료에 기반한 추정치로, 실제 가계 상황 및 금융기관의 평가 지표와 상이할 수 있습니다.
+2. 서비스 제공자는 본 서비스의 정보를 신뢰하여 행한 자산 관리, 금융 거래 등 어떠한 결정에 대해서도 법적 책임을 지지 않습니다.
+3. 서비스 통신 장애, 시스템 오류 등 서비스 일시 중단으로 발생한 어떠한 간접적 손해에 대해서도 책임을 지지 않습니다.
+
+제4조 (이용자의 의무)
+1. 이용자는 건전한 목적으로 본 서비스를 이용해야 하며, 허위 정보를 다량 입력하여 시스템에 부하를 주거나 조작하려는 시도를 해서는 안 됩니다.
+
+부칙
+본 약관은 앱 배포일부터 시행됩니다.
+"""

@@ -1,0 +1,26 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>…</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1284px;height:2778px;overflow:hidden}
+body{font-family:"Apple SD Gothic Neo",sans-serif;background:linear-gradient(160deg,#4A2A66 0%,#3A1D52 100%);position:relative;color:#ffffff}
+.glow{position:absolute;width:1400px;height:1400px;border-radius:50%;background:rgba(255,255,255,.08);left:-300px;top:-700px}
+.top{position:absolute;top:150px;left:40px;right:40px;text-align:center}
+.brand{font-weight:800;font-size:46px;letter-spacing:1px;opacity:.9;height:60px}
+h1{margin-top:30px;font-family:"Apple SD Gothic Neo","Apple SD Gothic Neo",serif;font-weight:900;font-size:104px;line-height:1.2;letter-spacing:-3px;word-break:keep-all}
+p{margin-top:36px;font-weight:600;font-size:48px;line-height:1.35;opacity:.92;word-break:keep-all}
+.phone{position:absolute;left:203px;width:879px;padding:22px;border-radius:120px;background:#14161c;box-shadow:0 50px 120px rgba(0,0,0,.3)}
+.phone img{width:100%;display:block;border-radius:100px}
+</style></head><body>
+<div class="top"><div class="brand">자산랭킹</div><h1>층마다<br>필요한 금액</h1><p>2026년 가계금융복지조사 기준</p></div>
+<div class="phone"><img src="../raw/4-floors.png"></div>
+<script>
+// 폰은 문구 아래 60px부터. 문구가 길면 폰이 밀리고, 정해 둔 선(760px)을 넘으면 경고.
+(function(){const head=document.querySelector('.top'), ph=document.querySelector('.phone'), h1=document.querySelector('h1'), p=document.querySelector('p');
+const y=Math.max(680, head.offsetTop+head.offsetHeight+60); ph.style.top=y+'px';
+const lines=Math.round(h1.offsetHeight/parseFloat(getComputedStyle(h1).lineHeight));
+const bad=[]; if(lines>2) bad.push('큰 문구 '+lines+'줄');
+if(h1.scrollWidth>h1.clientWidth+1) bad.push('큰 문구가 옆으로 넘침');
+if(p&&p.scrollWidth>p.clientWidth+1) bad.push('작은 문구가 옆으로 넘침');
+if(p&&Math.round(p.offsetHeight/parseFloat(getComputedStyle(p).lineHeight))>2) bad.push('작은 문구 3줄 이상');
+if(y>760) bad.push('문구가 길어 폰 화면이 '+y+'px까지 밀림');
+document.title=(bad.length?'BAD:'+bad.join(', '):'OK')+'|L='+lines;})();
+</script></body></html>

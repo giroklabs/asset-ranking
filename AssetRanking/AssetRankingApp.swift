@@ -3,27 +3,24 @@ import GoogleMobileAds
 
 @main
 struct AssetRankingApp: App {
-    @State private var showSplash = true
-    
+    @State private var showSplash = !ProcessInfo.processInfo.arguments.contains("-noSplash")
+
     init() {
-        // AdMob SDK 초기화
-        GADMobileAds.sharedInstance().start(completionHandler: nil)
-        print("✅ AdMob SDK 초기화 완료")
+        if !AdMobBannerView.isHidden { GADMobileAds.sharedInstance().start(completionHandler: nil) }
     }
-    
+
     var body: some Scene {
         WindowGroup {
-            if showSplash {
-                SplashView()
-                    .onAppear {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-                            withAnimation(.easeOut(duration: 0.5)) {
-                                showSplash = false
-                            }
-                        }
-                    }
-            } else {
+            ZStack {
                 ContentView()
+                if showSplash {
+                    SplashView().transition(.opacity)
+                }
+            }
+            .tint(AppTheme.accent)
+            .task {
+                try? await Task.sleep(for: .seconds(1))
+                withAnimation(.easeOut(duration: 0.25)) { showSplash = false }
             }
         }
     }
