@@ -19,8 +19,8 @@ struct AssetRankingApp: App {
             }
             .tint(AppTheme.accent)
             .task {
-                try? await Task.sleep(for: .seconds(1))
-                withAnimation(.easeOut(duration: 0.25)) { showSplash = false }
+                try? await Task.sleep(for: .seconds(1.6))
+                withAnimation(.easeOut(duration: 0.4)) { showSplash = false }
             }
         }
     }

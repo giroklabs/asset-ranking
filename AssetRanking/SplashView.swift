@@ -1,38 +1,54 @@
 import SwiftUI
 
-/// 앱 아이콘과 같은 그림: 화면 아래에서 올라온 아파트 한 동, 창 하나에만 불
+/// 오픈한글과 같은 꼴(2026-12-23 대표): 가운데 앱 아이콘, 아래에 일렁이는 물결 세 겹
 struct SplashView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        ZStack(alignment: .bottom) {
-            AppTheme.night
-            VStack(spacing: 0) {
-                Text("자산랭킹")
-                    .font(.title.bold())
-                    .foregroundStyle(AppTheme.nightText)
-                    .padding(.bottom, 48)
-                UnevenRoundedRectangle(topLeadingRadius: 8, topTrailingRadius: 8)
-                    .frame(width: 56, height: 24)
-                VStack(spacing: 20) {
-                    ForEach(0..<6, id: \.self) { row in
-                        HStack(spacing: 12) {
-                            ForEach(0..<2, id: \.self) { column in
-                                RoundedRectangle(cornerRadius: 6)
-                                    .fill(row == 1 && column == 1 ? AppTheme.windowLit : AppTheme.night)
-                                    .frame(width: 60, height: 44)
-                            }
-                        }
-                    }
+        ZStack {
+            LinearGradient(colors: [Color(.systemBackground), AppTheme.accent.opacity(0.1)], startPoint: .top, endPoint: .bottom)
+                .background(Color(.systemBackground))
+            TimelineView(.animation(paused: reduceMotion)) { timeline in
+                let time = timeline.date.timeIntervalSinceReferenceDate
+                ZStack {
+                    WaveShape(phase: time * 0.8, amplitude: 15, frequency: 1.2, height: 0.32).fill(AppTheme.wave.opacity(0.2))
+                    WaveShape(phase: time * 1.2, amplitude: 12, frequency: 1.5, height: 0.28).fill(AppTheme.wave.opacity(0.4))
+                    WaveShape(phase: time * 1.6, amplitude: 8, frequency: 1.8, height: 0.24).fill(AppTheme.wave.opacity(0.7))
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 28)
-                .padding(.bottom, 64)
-                .background(UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14))
             }
-            .foregroundStyle(AppTheme.nightText)
+            VStack(spacing: 20) {
+                Image("splash")
+                    .resizable()
+                    .frame(width: 140, height: 140)
+                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .shadow(color: .black.opacity(0.15), radius: 10, y: 5)
+                Text("우리 집은 전국 몇 층일까")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(AppTheme.accent)
+            }
         }
         .ignoresSafeArea()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("자산랭킹")
-        .statusBarHidden()
+    }
+}
+
+private struct WaveShape: Shape {
+    let phase: Double
+    let amplitude: CGFloat
+    let frequency: Double
+    /// 화면 아래에서부터 물결 높이의 비율
+    let height: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let base = rect.height * (1 - height)
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: rect.height))
+        for x in stride(from: 0, through: rect.width + 4, by: 4) {
+            path.addLine(to: CGPoint(x: x, y: base + sin(x / rect.width * 2 * .pi * frequency + phase) * amplitude))
+        }
+        path.addLine(to: CGPoint(x: rect.width + 4, y: rect.height))
+        path.closeSubpath()
+        return path
     }
 }

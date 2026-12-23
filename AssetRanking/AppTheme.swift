@@ -9,6 +9,8 @@ enum AppTheme {
     static let card = Color(light: 0xFFFFFF, dark: 0x1C1C1E)
     static let hairline = Color.primary.opacity(0.08)
 
+    static let wave = Color(hex: 0x5B2A7A)
+
     // 아파트: 밝은 화면에서도 늘 밤 풍경
     static let night = Color(hex: 0x241530)
     static let windowOff = Color(hex: 0x47345A)
