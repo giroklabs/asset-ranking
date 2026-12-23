@@ -22,20 +22,20 @@ struct ResultView: View {
             AppTheme.backgroundGradient
                 .ignoresSafeArea()
             
-            ScrollView {
-                VStack(spacing: 24) {
-                    // 헤더
-                    VStack(spacing: 16) {
-                        HStack {
-                            BackButton(action: {
-                                print("🔙 뒤로가기 버튼 클릭됨")
-                                onBack()
-                            })
-                            Spacer()
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.top, 8)
-                        
+            VStack(spacing: 0) {
+                // 고정 헤더
+                HStack {
+                    BackButton(action: {
+                        print("🔙 뒤로가기 버튼 클릭됨")
+                        onBack()
+                    })
+                    Spacer()
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                
+                ScrollView {
+                    VStack(spacing: 24) {
                         // 결과 타이틀
                         VStack(spacing: 8) {
                             Text("자산 순위 결과")
@@ -46,7 +46,6 @@ struct ResultView: View {
                                 .font(AppTheme.getFont(size: 16, weight: .light))
                                 .foregroundColor(.secondary)
                         }
-                    }
                     
                     // 메인 결과 카드
                     CardView(cornerRadius: 20, shadowRadius: 12) {
@@ -138,24 +137,21 @@ struct ResultView: View {
                                 .foregroundColor(.primary)
                             
                             VStack(alignment: .leading, spacing: 12) {
-                                Text(result.comparison)
+                                Text(result.medianComparison)
                                     .font(AppTheme.getFont(size: 16, weight: .light))
                                     .foregroundColor(.primary)
                                 
-                                Divider()
+                                Text(result.averageComparison)
+                                    .font(AppTheme.getFont(size: 16, weight: .light))
+                                    .foregroundColor(.primary)
                                 
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text("• 전국 \(result.totalPopulation.formattedKorean)명 중 \(result.rank.formattedKorean)위")
-                                        .font(AppTheme.getFont(size: 14, weight: .light))
-                                        .foregroundColor(.secondary)
+                                if let nextFloor = result.nextFloorRequirement {
+                                    Divider()
+                                        .padding(.vertical, 4)
                                     
-                                    Text("• 상위 \(String(format: "%.2f", result.percentile))%에 해당")
-                                        .font(AppTheme.getFont(size: 14, weight: .light))
-                                        .foregroundColor(.secondary)
-                                    
-                                    Text("• \(result.category.rawValue) 자산 그룹")
-                                        .font(AppTheme.getFont(size: 14, weight: .light))
-                                        .foregroundColor(.secondary)
+                                    Text(nextFloor)
+                                        .font(AppTheme.getFont(size: 16, weight: .light))
+                                        .foregroundColor(.blue)
                                 }
                             }
                         }
@@ -164,28 +160,26 @@ struct ResultView: View {
                     .offset(y: animationOffset + 40)
                     .opacity(animationOpacity * 0.6)
                     
-                    // 공유 버튼
-                    Button(action: {
-                        shareResult()
-                    }) {
-                        HStack {
-                            Image(systemName: "square.and.arrow.up")
-                                .font(.title3)
-                            Text("결과 공유하기")
-                                .font(AppTheme.getFont(size: 18, weight: .semibold))
-                        }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 56)
-                        .background(AppTheme.primaryGradient)
-                        .cornerRadius(AppTheme.cornerRadius)
+                    // 면책 조항
+                    VStack(spacing: 8) {
+                        Text("※ 면책 조항")
+                            .font(AppTheme.getFont(size: 10, weight: .semibold))
+                            .foregroundColor(.secondary)
+                            .padding(.top, 40)
+                        
+                        Text("본 데이터는 2025년 3월 기준 통계청 가계금융복지조사 공식 발표 자료를 기반으로 통계적으로 추정한 참고 자료이며, 개인의 실제 순위와 다를 수 있습니다. 정확한 자산 순위는 전문 금융기관을 통해 확인하시기 바랍니다.")
+                            .font(AppTheme.getFont(size: 9, weight: .light))
+                            .foregroundColor(.secondary)
+                            .opacity(0.6)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(2)
                     }
-                    .padding(.horizontal, 20)
-                    .offset(y: animationOffset + 60)
-                    .opacity(animationOpacity * 0.4)
+                    .padding(.horizontal, 30)
+                    .padding(.bottom, 20)
                     
                     Spacer(minLength: 100)
                 }
+            }
             }
         }
         .navigationTitle("")
@@ -240,7 +234,9 @@ struct ResultView: View {
             medianNetWorth: 45000000,
             category: .top25,
             description: "전국 상위 25%의 자산을 보유하고 있습니다",
-            comparison: "평균 대비 2.3배 높습니다"
+            medianComparison: "전국 중간값 대비 3.3배 높습니다",
+            averageComparison: "전국 평균값 대비 2.3배 높습니다",
+            nextFloorRequirement: "다음 층(6층)으로 올라가려면 1억5천만원의 자산 추가가 필요합니다"
         ),
         onBack: {}
     )

@@ -8,6 +8,7 @@ struct ContentView: View {
     @State private var isKeyboardVisible = false
     @State private var searchHistory: [SearchHistory] = []
     @State private var isFromHistory = false  // 히스토리에서 클릭했는지 여부
+    @State private var showingSettings = false
     
     // 한국어 단위 변환된 금액
     private var formattedKoreanAmount: String {
@@ -19,9 +20,8 @@ struct ContentView: View {
     }
     
     var body: some View {
-        NavigationView {
-            ZStack(alignment: .top) {
-                // 배경 그라데이션
+        ZStack(alignment: .top) {
+            // 배경 그라데이션
                 AppTheme.backgroundGradient
                     .ignoresSafeArea()
                     .onAppear {
@@ -44,16 +44,21 @@ struct ContentView: View {
                                 
                                 // 앱 타이틀
                             VStack(spacing: 8) {
-                                Text("한국은행 가계부채 및 자산통계 베이스")
-                                    .font(AppTheme.getFont(size: 14, weight: .light))
-                                    .foregroundColor(.secondary)
-                                    .opacity(0.8)
-                                    .padding(.bottom, 4)
-                                
-                                Text("나의 자산 순위를 확인해보세요")
+                                Text("나의 자산순위 확인")
                                     .font(AppTheme.getFont(size: 24, weight: .bold))
                                     .foregroundColor(.primary)
                                     .multilineTextAlignment(.center)
+                                
+                                Text("by 2025.3월 통계청 가계금융복지조사")
+                                    .font(AppTheme.getFont(size: 12, weight: .light))
+                                    .foregroundColor(.secondary)
+                                    .opacity(0.7)
+                                    .padding(.top, 4)
+                                
+                                // 물결 구분선
+                                WaveDivider()
+                                    .frame(width: UIScreen.main.bounds.width * 0.2)
+                                    .padding(.vertical, 8)
                             }
                             
                             // 자산 입력 섹션
@@ -214,7 +219,63 @@ struct ContentView: View {
                                     .frame(maxHeight: 250)  // 최대 높이 제한으로 배너 가림 방지
                                 }
                             } else {
-                                Spacer()
+                                VStack(spacing: 16) {
+                                    Text("어떻게 입력해야 할지 모르겠다면?")
+                                        .font(AppTheme.getFont(size: 14, weight: .medium))
+                                        .foregroundColor(.secondary)
+                                        .padding(.top, 40)
+                                    
+                                    HStack(spacing: 12) {
+                                        Button(action: {
+                                            netWorth = "300000000"
+                                            checkRanking()
+                                        }) {
+                                            VStack(spacing: 4) {
+                                                Text("평균적인 3억")
+                                                    .font(AppTheme.getFont(size: 13, weight: .semibold))
+                                                Text("순위 알아보기")
+                                                    .font(AppTheme.getFont(size: 11, weight: .light))
+                                            }
+                                            .foregroundColor(.primary)
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 12)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 12)
+                                                    .fill(Color(.systemBackground))
+                                            )
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 12)
+                                                    .stroke(Color(.systemGray5), lineWidth: 1)
+                                            )
+                                        }
+                                        
+                                        Button(action: {
+                                            netWorth = "1000000000"
+                                            checkRanking()
+                                        }) {
+                                            VStack(spacing: 4) {
+                                                Text("상위권 10억")
+                                                    .font(AppTheme.getFont(size: 13, weight: .semibold))
+                                                Text("순위 알아보기")
+                                                    .font(AppTheme.getFont(size: 11, weight: .light))
+                                            }
+                                            .foregroundColor(.primary)
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 12)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 12)
+                                                    .fill(Color(.systemBackground))
+                                            )
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 12)
+                                                    .stroke(Color(.systemGray5), lineWidth: 1)
+                                            )
+                                        }
+                                    }
+                                    .padding(.horizontal, 20)
+                                    
+                                    Spacer()
+                                }
                             }
                         }
                     } else if let result = rankingResult {
@@ -229,11 +290,6 @@ struct ContentView: View {
                     }
                 }
             }
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationBarItems(
-                leading: AppTitleView(baseSize: 20)
-            )
             .onTapGesture {
                 // 키보드 숨기기
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -244,13 +300,47 @@ struct ContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
                 isKeyboardVisible = false
             }
+            .safeAreaInset(edge: .top) {
+                if !showingResult {
+                    HStack {
+                        HStack(spacing: 8) {
+                            Image("splash")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 28, height: 28)
+                                .cornerRadius(6)
+                            
+                            Text("자산랭킹")
+                                .font(AppTheme.getFont(size: 20, weight: .bold))
+                                .foregroundColor(.primary)
+                        }
+                        
+                        Spacer()
+                        
+                        Button(action: {
+                            showingSettings = true
+                        }) {
+                            Image(systemName: "gearshape.fill")
+                                .font(.system(size: 20))
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 10)
+                    .background(Color.clear)
+                }
+            }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
                     SignatureView()
-                    TestAdBannerPlaceholder()
+                    AdMobBannerView()
+                        .frame(height: 50)
                 }
+                .background(.ultraThinMaterial)
             }
-        }
+            .sheet(isPresented: $showingSettings) {
+                SettingsView()
+            }
     }
     
     private func checkRanking() {

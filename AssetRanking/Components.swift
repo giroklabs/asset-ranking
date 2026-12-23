@@ -1,4 +1,53 @@
 import SwiftUI
+import GoogleMobileAds
+
+// MARK: - AdMob Banner View
+struct AdMobBannerView: UIViewRepresentable {
+    let adUnitID: String
+    
+    init(adUnitID: String = "ca-app-pub-4376736198197573/6499265322") {
+        self.adUnitID = adUnitID
+    }
+    
+    func makeUIView(context: Context) -> GADBannerView {
+        let bannerView = GADBannerView(adSize: GADAdSizeBanner)
+        bannerView.adUnitID = adUnitID
+        
+        // iOS 15+ 에서는 windowScene을 사용
+        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let window = windowScene.windows.first {
+            bannerView.rootViewController = window.rootViewController
+        }
+        
+        bannerView.delegate = context.coordinator
+        bannerView.load(GADRequest())
+        return bannerView
+    }
+    
+    func updateUIView(_ uiView: GADBannerView, context: Context) {
+        // Updates handled automatically
+    }
+    
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+    
+    class Coordinator: NSObject, GADBannerViewDelegate {
+        var parent: AdMobBannerView
+        
+        init(_ parent: AdMobBannerView) {
+            self.parent = parent
+        }
+        
+        func bannerViewDidReceiveAd(_ bannerView: GADBannerView) {
+            print("✅ AdMob 배너 광고가 성공적으로 로드되었습니다.")
+        }
+        
+        func bannerView(_ bannerView: GADBannerView, didFailToReceiveAdWithError error: Error) {
+            print("❌ AdMob 배너 광고 로드 실패: \(error.localizedDescription)")
+        }
+    }
+}
 
 // MARK: - Card View
 struct CardView<Content: View>: View {
@@ -84,16 +133,7 @@ struct GradientText: View {
 // MARK: - Signature View
 struct SignatureView: View {
     var body: some View {
-        HStack {
-            Spacer()
-            GradientText(
-                text: "by GIROK Labs.",
-                font: .system(size: 11, weight: .semibold),
-                gradient: AppTheme.pinkGradient
-            )
-        }
-        .padding(.horizontal, 12)
-        .padding(.bottom, 2)
+        EmptyView()
     }
 }
 
@@ -218,38 +258,9 @@ struct BackButton: View {
     }
 }
 
-
-// MARK: - AdMob Banner View (Placeholder)
-struct AdMobBannerView: View {
-    var body: some View {
-        TestAdBannerPlaceholder()
-    }
-}
-
-// MARK: - Test Ad Placeholder (Fallback)
-struct TestAdBannerPlaceholder: View {
-    @Environment(\.colorScheme) private var colorScheme
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "rectangle.badge.plus")
-                .foregroundColor(.secondary)
-            Text("Ad · Test Banner")
-                .font(.footnote)
-                .foregroundColor(.secondary)
-            Spacer()
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 50)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(Color(UIColor.tertiarySystemFill))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(Color(UIColor.separator).opacity(colorScheme == .dark ? 0.6 : 0.3), lineWidth: 0.5)
-                )
-        )
-    }
-}
+// MARK: - AdMob Banner Wrapper
+// AdMobBannerView.swift에 정의된 실제 AdMob 배너를 사용합니다
+// (별도 파일에 정의되어 있으므로 여기서는 선언만 합니다)
 
 // MARK: - 자산 순위 시각화 컴포넌트 (아파트)
 struct AssetRankingVisualization: View {
@@ -410,12 +421,15 @@ struct AssetRankingVisualization: View {
     }
     
     private var rankingScale: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 7) {
             penthouseRanking
             floor8Ranking
             floor7Ranking
             floor6Ranking
+            floor5Ranking
             floor4Ranking
+            floor3Ranking
+            floor2Ranking
             floor1Ranking
         }
         .padding(.leading, 8)
@@ -423,7 +437,7 @@ struct AssetRankingVisualization: View {
     
     private var penthouseRanking: some View {
         HStack {
-            Text("상위 1%")
+            Text("상위 0.1%")
                 .font(AppTheme.getFont(size: 12, weight: .semibold))
                 .foregroundColor(.red)
             Spacer()
@@ -431,25 +445,25 @@ struct AssetRankingVisualization: View {
                 .font(AppTheme.getFont(size: 12, weight: .medium))
                 .foregroundColor(.primary)
         }
-        .opacity(percentile >= 99 ? 1.0 : 0.3)
+        .opacity(netWorth >= 5000000000 ? 1.0 : 0.3)
     }
     
     private var floor8Ranking: some View {
         HStack {
-            Text("상위 5%")
+            Text("상위 1%")
                 .font(AppTheme.getFont(size: 12, weight: .semibold))
                 .foregroundColor(.orange)
             Spacer()
-            Text("8층 15억원")
+            Text("8층 20억원")
                 .font(AppTheme.getFont(size: 12, weight: .medium))
                 .foregroundColor(.primary)
         }
-        .opacity(percentile >= 95 ? 1.0 : 0.3)
+        .opacity(netWorth >= 2000000000 && netWorth < 5000000000 ? 1.0 : 0.3)
     }
     
     private var floor7Ranking: some View {
         HStack {
-            Text("상위 10%")
+            Text("상위 5%")
                 .font(AppTheme.getFont(size: 12, weight: .semibold))
                 .foregroundColor(.yellow)
             Spacer()
@@ -457,20 +471,33 @@ struct AssetRankingVisualization: View {
                 .font(AppTheme.getFont(size: 12, weight: .medium))
                 .foregroundColor(.primary)
         }
-        .opacity(percentile >= 90 ? 1.0 : 0.3)
+        .opacity(netWorth >= 1200000000 && netWorth < 2000000000 ? 1.0 : 0.3)
     }
     
     private var floor6Ranking: some View {
         HStack {
-            Text("상위 25%")
+            Text("상위 10%")
                 .font(AppTheme.getFont(size: 12, weight: .semibold))
                 .foregroundColor(.green)
             Spacer()
-            Text("6층 8억원")
+            Text("6층 9억원")
                 .font(AppTheme.getFont(size: 12, weight: .medium))
                 .foregroundColor(.primary)
         }
-        .opacity(percentile >= 75 ? 1.0 : 0.3)
+        .opacity(netWorth >= 900000000 && netWorth < 1200000000 ? 1.0 : 0.3)
+    }
+    
+    private var floor5Ranking: some View {
+        HStack {
+            Text("상위 25%")
+                .font(AppTheme.getFont(size: 12, weight: .semibold))
+                .foregroundColor(.cyan)
+            Spacer()
+            Text("5층 4.5억원")
+                .font(AppTheme.getFont(size: 12, weight: .medium))
+                .foregroundColor(.primary)
+        }
+        .opacity(netWorth >= 450000000 && netWorth < 900000000 ? 1.0 : 0.3)
     }
     
     private var floor4Ranking: some View {
@@ -479,45 +506,71 @@ struct AssetRankingVisualization: View {
                 .font(AppTheme.getFont(size: 12, weight: .semibold))
                 .foregroundColor(.blue)
             Spacer()
-            Text("4층 3억원")
+            Text("4층 2.4억원")
                 .font(AppTheme.getFont(size: 12, weight: .medium))
                 .foregroundColor(.primary)
         }
-        .opacity(percentile >= 50 ? 1.0 : 0.3)
+        .opacity(netWorth >= 240000000 && netWorth < 450000000 ? 1.0 : 0.3)
+    }
+    
+    private var floor3Ranking: some View {
+        HStack {
+            Text("상위 75%")
+                .font(AppTheme.getFont(size: 12, weight: .semibold))
+                .foregroundColor(.indigo)
+            Spacer()
+            Text("3층 1.2억원")
+                .font(AppTheme.getFont(size: 12, weight: .medium))
+                .foregroundColor(.primary)
+        }
+        .opacity(netWorth >= 120000000 && netWorth < 240000000 ? 1.0 : 0.3)
+    }
+    
+    private var floor2Ranking: some View {
+        HStack {
+            Text("상위 90%")
+                .font(AppTheme.getFont(size: 12, weight: .semibold))
+                .foregroundColor(.pink)
+            Spacer()
+            Text("2층 5천만원")
+                .font(AppTheme.getFont(size: 12, weight: .medium))
+                .foregroundColor(.primary)
+        }
+        .opacity(netWorth >= 50000000 && netWorth < 120000000 ? 1.0 : 0.3)
     }
     
     private var floor1Ranking: some View {
         HStack {
-            Text("하위 50%")
+            Text("하위 10%")
                 .font(AppTheme.getFont(size: 12, weight: .semibold))
                 .foregroundColor(.purple)
             Spacer()
-            Text("1층 5천만원")
+            Text("1층 5천만원미만")
                 .font(AppTheme.getFont(size: 12, weight: .medium))
                 .foregroundColor(.primary)
         }
-        .opacity(percentile < 50 ? 1.0 : 0.3)
+        .opacity(netWorth < 50000000 ? 1.0 : 0.3)
     }
     
     private var floorName: String {
-        switch percentile {
-        case 0..<1:
+        // 2025년 가계금융복지조사 실제 데이터 기반
+        if netWorth >= 5000000000 {  // 50억 이상
             return "팬트하우스"
-        case 1..<5:
+        } else if netWorth >= 2000000000 {  // 20억 이상 (상위 1%)
             return "8층"
-        case 5..<10:
+        } else if netWorth >= 1200000000 {  // 12억 이상 (상위 5%)
             return "7층"
-        case 10..<25:
+        } else if netWorth >= 900000000 {   // 9억 이상 (상위 10%)
             return "6층"
-        case 25..<50:
+        } else if netWorth >= 450000000 {   // 4.5억 이상 (상위 25%)
             return "5층"
-        case 50..<75:
+        } else if netWorth >= 240000000 {   // 2.4억 이상 (상위 50%, 중위값)
             return "4층"
-        case 75..<87.5:
+        } else if netWorth >= 120000000 {   // 1.2억 이상 (상위 75%)
             return "3층"
-        case 87.5..<93.75:
+        } else if netWorth >= 50000000 {    // 5천만원 이상 (상위 90%)
             return "2층"
-        default:
+        } else {
             return "1층"
         }
     }
@@ -532,29 +585,25 @@ struct AssetRankingVisualization: View {
     }
     
     private var userFloorNumber: Int {
-        switch percentile {
-        case 0..<0.1:
-            return -1  // 팬트하우스 (상위 0.1%) - 별도 처리
-        case 0.1..<0.5:
-            return -1  // 팬트하우스 (상위 0.5%) - 별도 처리
-        case 0.5..<1:
-            return -1  // 팬트하우스 (상위 1%) - 별도 처리
-        case 1..<5:
-            return 0  // 8층 (상위 5%) - floor 0 = 8층
-        case 5..<10:
-            return 1  // 7층 (상위 10%) - floor 1 = 7층
-        case 10..<25:
-            return 2  // 6층 (상위 25%) - floor 2 = 6층
-        case 25..<50:
-            return 3  // 5층 (상위 50%) - floor 3 = 5층
-        case 50..<75:
-            return 4  // 4층 (상위 75%) - floor 4 = 4층
-        case 75..<87.5:
-            return 5  // 3층 (상위 87.5%) - floor 5 = 3층
-        case 87.5..<93.75:
-            return 6  // 2층 (상위 93.75%) - floor 6 = 2층
-        default:
-            return 7  // 1층 (하위 93.75%) - floor 7 = 1층
+        // 2025년 가계금융복지조사 실제 데이터 기반
+        if netWorth >= 5000000000 {  // 50억 이상
+            return -1  // 팬트하우스
+        } else if netWorth >= 2000000000 {  // 20억 이상 (상위 1%)
+            return 0  // 8층 - floor 0 = 8층
+        } else if netWorth >= 1200000000 {  // 12억 이상 (상위 5%)
+            return 1  // 7층 - floor 1 = 7층
+        } else if netWorth >= 900000000 {   // 9억 이상 (상위 10%)
+            return 2  // 6층 - floor 2 = 6층
+        } else if netWorth >= 450000000 {   // 4.5억 이상 (상위 25%)
+            return 3  // 5층 - floor 3 = 5층
+        } else if netWorth >= 240000000 {   // 2.4억 이상 (상위 50%)
+            return 4  // 4층 - floor 4 = 4층
+        } else if netWorth >= 120000000 {   // 1.2억 이상 (상위 75%)
+            return 5  // 3층 - floor 5 = 3층
+        } else if netWorth >= 50000000 {    // 5천만원 이상 (상위 90%)
+            return 6  // 2층 - floor 6 = 2층
+        } else {
+            return 7  // 1층 - floor 7 = 1층
         }
     }
     
@@ -574,15 +623,62 @@ struct AssetRankingVisualization: View {
     
     private func floorAssetAmount(for floor: Int) -> String {
         let amounts = [
-            "15억원",     // 8층 (floor 0)
-            "12억원",     // 7층 (floor 1)
-            "8억원",      // 6층 (floor 2)
-            "5억원",      // 5층 (floor 3)
-            "3억원",      // 4층 (floor 4)
-            "1.5억원",    // 3층 (floor 5)
-            "1억원",      // 2층 (floor 6)
-            "5천만원"     // 1층 (floor 7)
+            "20억원",     // 8층 (floor 0) - 상위 1%
+            "12억원",     // 7층 (floor 1) - 상위 5%
+            "9억원",      // 6층 (floor 2) - 상위 10%
+            "4.5억원",    // 5층 (floor 3) - 상위 25%
+            "2.4억원",    // 4층 (floor 4) - 상위 50% (중위값)
+            "1.2억원",    // 3층 (floor 5) - 상위 75%
+            "5천만원",    // 2층 (floor 6) - 상위 90%
+            "5천만원미만"  // 1층 (floor 7) - 하위 10%
         ]
         return amounts[min(floor, amounts.count - 1)]
     }
 }
+
+// MARK: - Wave Divider
+struct WaveDivider: View {
+    var body: some View {
+        Wave()
+            .stroke(
+                LinearGradient(
+                    gradient: Gradient(colors: [
+                        Color(red: 1.0, green: 0.2, blue: 0.5),
+                        Color(red: 0.6, green: 0.3, blue: 0.9)
+                    ]),
+                    startPoint: .leading,
+                    endPoint: .trailing
+                ),
+                lineWidth: 2
+            )
+            .frame(height: 8)
+    }
+}
+
+struct Wave: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let width = rect.width
+        let height = rect.height
+        let midHeight = height / 2
+        
+        path.move(to: CGPoint(x: 0, y: midHeight))
+        
+        // 뾰족한 물결 모양 그리기 (7개의 삼각형)
+        let waveWidth = width / 7
+        
+        for i in 0..<7 {
+            let startX = CGFloat(i) * waveWidth
+            let midX = startX + waveWidth / 2
+            let endX = startX + waveWidth
+            let peakY = i % 2 == 0 ? 0.0 : height
+            
+            // 뾰족한 삼각형 모양
+            path.addLine(to: CGPoint(x: midX, y: peakY))
+            path.addLine(to: CGPoint(x: endX, y: midHeight))
+        }
+        
+        return path
+    }
+}
+

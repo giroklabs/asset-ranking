@@ -5,7 +5,7 @@ import GoogleMobileAds
 struct AdMobBannerView: UIViewRepresentable {
     let adUnitID: String
     
-    init(adUnitID: String = "ca-app-pub-4376736198197573/9331611138") {
+    init(adUnitID: String = "ca-app-pub-4376736198197573/6499265322") {
         self.adUnitID = adUnitID
     }
     
